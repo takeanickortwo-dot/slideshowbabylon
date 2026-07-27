@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Machine — A Presentation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;background:#050505;color:#e8e8e8;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;}
+
+#app{position:relative;width:100vw;height:100vh;}
+
+/* Background particles */
+#bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;}
+#bg canvas{display:block;}
+
+/* Vignette overlay */
+.vignette{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;
+  background:radial-gradient(ellipse at center, transparent 0%, transparent 50%, rgba(0,0,0,0.7) 100%);}
+
+/* Grain overlay */
+.grain{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:2;opacity:0.03;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+/* Slide container */
+#slides{position:relative;z-index:10;width:100%;height:100%;}
+.slide{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:60px 40px;text-align:center;opacity:0;transform:translateY(30px);transition:opacity 1.2s cubic-bezier(0.4,0,0.2,1), transform 1.2s cubic-bezier(0.4,0,0.2,1);pointer-events:none;}
+.slide.active{opacity:1;transform:translateY(0);pointer-events:auto;}
+
+/* Typography */
+.slide-label{font-size:11px;text-transform:uppercase;letter-spacing:3px;color:#666;margin-bottom:24px;opacity:0;transform:translateY(10px);transition:all 0.8s ease 0.3s;}
+.slide.active .slide-label{opacity:1;transform:translateY(0);}
+
+.slide-title{font-size:clamp(28px,5vw,64px);font-weight:800;line-height:1.1;letter-spacing:-1.5px;margin-bottom:20px;max-width:900px;opacity:0;transform:translateY(20px);transition:all 1s ease 0.5s;}
+.slide.active .slide-title{opacity:1;transform:translateY(0);}
+
+.slide-body{font-size:clamp(16px,2.2vw,24px);font-weight:300;line-height:1.6;color:#aaa;max-width:800px;opacity:0;transform:translateY(20px);transition:all 1s ease 0.7s;}
+.slide.active .slide-body{opacity:1;transform:translateY(0);}
+
+.slide-stat{font-size:clamp(48px,8vw,120px);font-weight:900;color:#c0392b;line-height:1;letter-spacing:-3px;margin:20px 0;opacity:0;transform:scale(0.9);transition:all 1.2s ease 0.6s;}
+.slide.active .slide-stat{opacity:1;transform:scale(1);}
+
+.slide-stat-label{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:#666;margin-top:8px;opacity:0;transition:all 0.8s ease 0.9s;}
+.slide.active .slide-stat-label{opacity:1;}
+
+/* Accent colors */
+.red{color:#c0392b;}
+.amber{color:#d4a017;}
+.green{color:#27ae60;}
+.blue{color:#2980b9;}
+
+/* Progress bar */
+#progress{position:fixed;bottom:0;left:0;height:3px;background:#c0392b;z-index:100;transition:width 0.3s ease;}
+
+/* Controls hint */
+#controls{position:fixed;bottom:20px;right:24px;z-index:100;font-size:11px;color:#444;letter-spacing:1px;text-transform:uppercase;}
+
+/* Timeline connector */
+.timeline-dot{width:10px;height:10px;border-radius:50%;background:#c0392b;margin:0 auto 16px;opacity:0;transition:all 0.6s ease 0.4s;}
+.slide.active .timeline-dot{opacity:1;}
+
+/* Cards on slides */
+.cards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:32px;max-width:1000px;opacity:0;transform:translateY(20px);transition:all 1s ease 0.8s;}
+.slide.active .cards{opacity:1;transform:translateY(0);}
+.card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:20px 24px;min-width:200px;text-align:left;}
+.card-name{font-size:14px;font-weight:600;color:#e8e8e8;margin-bottom:4px;}
+.card-val{font-size:12px;color:#888;}
+
+/* Big number slides */
+.big-number-slide .slide-title{font-size:clamp(20px,3vw,36px);margin-bottom:40px;}
+.big-number-slide .slide-stat{font-size:clamp(80px,15vw,200px);}
+
+/* Quote style */
+.quote{font-size:clamp(20px,3vw,32px);font-weight:300;font-style:italic;line-height:1.5;color:#ccc;max-width:700px;opacity:0;transform:translateY(20px);transition:all 1s ease 0.6s;}
+.slide.active .quote{opacity:1;transform:translateY(0);}
+.quote-author{font-size:14px;color:#666;margin-top:20px;letter-spacing:1px;text-transform:uppercase;opacity:0;transition:all 0.8s ease 1s;}
+.slide.active .quote-author{opacity:1;}
+
+/* List style */
+.slide-list{list-style:none;padding:0;margin:24px 0 0 0;max-width:600px;text-align:left;}
+.slide-list li{font-size:clamp(14px,1.8vw,18px);color:#aaa;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);opacity:0;transform:translateX(-10px);transition:all 0.6s ease;}
+.slide.active .slide-list li{opacity:1;transform:translateX(0);}
+.slide.active .slide-list li:nth-child(1){transition-delay:0.6s;}
+.slide.active .slide-list li:nth-child(2){transition-delay:0.7s;}
+.slide.active .slide-list li:nth-child(3){transition-delay:0.8s;}
+.slide.active .slide-list li:nth-child(4){transition-delay:0.9s;}
+.slide.active .slide-list li:nth-child(5){transition-delay:1.0s;}
+.slide-list li strong{color:#e8e8e8;font-weight:500;}
+
+/* Connection arrows */
+.arrow{font-size:24px;color:#444;margin:12px 0;opacity:0;transition:all 0.6s ease 0.8s;}
+.slide.active .arrow{opacity:1;}
+
+/* Final slide */
+.final-slide .slide-title{font-size:clamp(32px,6vw,72px);}
+.final-slide .slide-body{font-size:clamp(18px,2.5vw,28px);color:#888;}
+
+@media (max-width:600px){
+  .slide{padding:40px 20px;}
+  .cards{flex-direction:column;align-items:center;width:100%;}
+  .card{width:100%;max-width:300px;}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="bg"><canvas id="particleCanvas"></canvas></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <div id="slides">
+
+    <!-- SLIDE 1: Title -->
+    <div class="slide active final-slide" data-duration="5000">
+      <div class="slide-label">July 27, 2026</div>
+      <div class="slide-title">The Machine</div>
+      <div class="slide-body">A timeline of verified events, traced money, and geographic convergence.<br>No prophecy. No speculation beyond what the documents show.</div>
+    </div>
+
+    <!-- SLIDE 2: 1963 -->
+    <div class="slide big-number-slide" data-duration="6000">
+      <div class="slide-label">November 22, 1963</div>
+      <div class="slide-stat">1963</div>
+      <div class="slide-stat-label">The starting point</div>
+      <div class="slide-body">John F. Kennedy is assassinated. The internet is born six years later. 1963 plus 70 equals 2033. That is arithmetic, not prophecy.</div>
+    </div>
+
+    <!-- SLIDE 3: Internet Birth -->
+    <div class="slide" data-duration="5000">
+      <div class="slide-label">October 29, 1969</div>
+      <div class="slide-title">ARPANET sends its first message</div>
+      <div class="slide-body">The internet is born. It will eventually concentrate into three companies in one patch of Northern Virginia.</div>
+    </div>
+
+    <!-- SLIDE 4: The Cloud Giants -->
+    <div class="slide" data-duration="6000">
+      <div class="slide-label">2003 — 2006</div>
+      <div class="slide-title">Three companies take the wheel</div>
+      <div class="cards">
+        <div class="card"><div class="card-name">Amazon Web Services</div><div class="card-val">31% of global cloud</div></div>
+        <div class="card"><div class="card-name">Microsoft Azure</div><div class="card-val">25% of global cloud</div></div>
+        <div class="card"><div class="card-name">Google Cloud</div><div class="card-val">12% of global cloud</div></div>
+      </div>
+      <div class="slide-body" style="margin-top:24px;">Together they control 68% of the infrastructure that runs the global economy.</div>
+    </div>
+
+    <!-- SLIDE 5: The Gravity Well -->
+    <div class="slide big-number-slide" data-duration="6000">
+      <div class="slide-label">Northern Virginia</div>
+      <div class="slide-stat">43%</div>
+      <div class="slide-stat-label">of all AWS traffic sits in one region</div>
+      <div class="slide-body">us-east-1. Loudoun County. The Pentagon, CIA, and NSA are all within 40 miles. The internet's gravity well and the war's command center share the same ZIP code.</div>
+    </div>
+
+    <!-- SLIDE 6: Dialog -->
+    <div class="slide" data-duration="7000">
+      <div class="slide-label">2006 — Leaked June 2026</div>
+      <div class="slide-title">Dialog</div>
+      <div class="slide-body">Peter Thiel and Auren Hoffman create an invitation-only retreat. Membership leaked by hacktivist maia arson crimew. Attendees include Elon Musk, the Treasury Secretary, the Army Secretary, a NATO Supreme Commander, and a former Federal Reserve governor.</div>
+      <div class="arrow">&#8595;</div>
+      <div class="slide-body" style="font-size:14px;color:#666;">Session titles: "Navigating WWIII," "Build-a-Cult," "Bring Back Nuclear." They are looking to buy a campus near DC, close to Langley and the Pentagon.</div>
+    </div>
+
+    <!-- SLIDE 7: WEF + UN -->
+    <div class="slide" data-duration="6000">
+      <div class="slide-label">2019 — 2020</div>
+      <div class="slide-title">The 2030 Agenda</div>
+      <div class="slide-body">The WEF and UN sign a strategic partnership in June 2019. The Great Reset launches in June 2020 with Klaus Schwab, Prince Charles, the UN Secretary-General, and the IMF head. Hard target: <strong>2030</strong>.</div>
+    </div>
+
+    <!-- SLIDE 8: Ukraine War -->
+    <div class="slide" data-duration="5000">
+      <div class="slide-label">February 24, 2022</div>
+      <div class="slide-title">Russia invades Ukraine</div>
+      <div class="slide-body">The war triggers a defense tech explosion. By 2026, Ukraine's sector grows from 12 companies to 1,500. Exports reach $6.4 billion in IT services annually.</div>
+    </div>
+
+    <!-- SLIDE 9: Thiel Crypto -->
+    <div class="slide" data-duration="5000">
+      <div class="slide-label">Late 2023</div>
+      <div class="slide-title">Founders Fund loads up</div>
+      <div class="slide-body">Peter Thiel invests <strong>$200 million</strong> in Bitcoin and Ethereum while Bitcoin is below $30,000. He had previously turned $15 to 20 million into $1.8 billion during the 2017 to 2022 cycle.</div>
+    </div>
+
+    <!-- SLIDE 10: CrowdStrike -->
+    <div class="slide big-number-slide" data-duration="6000">
+      <div class="slide-label">July 2024</div>
+      <div class="slide-stat">$5.4B</div>
+      <div class="slide-stat-label">in damage from one faulty update</div>
+      <div class="slide-body">CrowdStrike proves that a single line of code can freeze the global economy. This is a preview of what happens when the foundation fails.</div>
+    </div>
+
+    <!-- SLIDE 11: AWS Outages -->
+    <div class="slide" data-duration="7000">
+      <div class="slide-label">May — October 2025</div>
+      <div class="slide-title">The foundation cracks</div>
+      <ul class="slide-list">
+        <li><strong>May 2025:</strong> AWS us-east-1 thermal failure. 28 hours. Longest single AWS downtime on record.</li>
+        <li><strong>October 2025:</strong> DynamoDB DNS race condition cascades to EC2, Lambda, STS, IAM. 17 million reports. ~70,000 organizations offline.</li>
+      </ul>
+    </div>
+
+    <!-- SLIDE 12: Anthropic -->
+    <div class="slide big-number-slide" data-duration="6000">
+      <div class="slide-label">May 2026</div>
+      <div class="slide-stat">$965B</div>
+      <div class="slide-stat-label">Anthropic valuation after Series H</div>
+      <div class="slide-body">Anthropic raises $65 billion, leapfrogging OpenAI. MGX, the Abu Dhabi investment vehicle, is in the round. The Gulf is buying stakes in every major AI company.</div>
+    </div>
+
+    <!-- SLIDE 13: Epic Fury -->
+    <div class="slide" data-duration="5000">
+      <div class="slide-label">February 28, 2026</div>
+      <div class="slide-title">Operation Epic Fury</div>
+      <div class="slide-body">The United States and Israel begin bombing Iran. As of today, the war has entered its fifth month. 18 US troops dead. 624 wounded. Munitions stockpiles are depleted.</div>
+    </div>
+
+    <!-- SLIDE 14: Ukraine Pivot -->
+    <div class="slide" data-duration="6000">
+      <div class="slide-label">March 2026</div>
+      <div class="slide-title">Ukraine becomes a security exporter</div>
+      <div class="slide-body">After US aid is cut, Ukraine deploys 200 specialists to Qatar, Saudi Arabia, UAE, and Jordan. Their mission: build air defense against Iranian drones.</div>
+      <div class="arrow">&#8595;</div>
+      <div class="slide-stat" style="font-size:48px;margin:16px 0;">1 / 1000</div>
+      <div class="slide-stat-label">the cost of a Patriot missile</div>
+    </div>
+
+    <!-- SLIDE 15: SpaceX IPO -->
+    <div class="slide big-number-slide" data-duration="7000">
+      <div class="slide-label">June 12, 2026</div>
+      <div class="slide-stat">$1.77T</div>
+      <div class="slide-stat-label">SpaceX IPO valuation</div>
+      <div class="slide-body">The largest IPO in history. Elon Musk becomes the world's first trillionaire. He owns 38% of the company. The stock peaks at $225.64 on June 16.</div>
+    </div>
+
+    <!-- SLIDE 16: Nine Days of Hell -->
+    <div class="slide" data-duration="8000">
+      <div class="slide-label">July 16 — 27, 2026</div>
+      <div class="slide-title">Nine Days of Hell</div>
+      <ul class="slide-list">
+        <li><strong>July 16:</strong> AWS CloudFront global outage. ~3.5 hours.</li>
+        <li><strong>July 23:</strong> Azure West US. ~5 hours. Maintenance defect.</li>
+        <li><strong>July 24:</strong> AWS us-west-2. 9 downstream cascades.</li>
+        <li><strong>July 25:</strong> Ukraine strikes Iranian ship in Caspian Sea.</li>
+        <li><strong>July 27:</strong> PlayStation Network down. Netanyahu lands in DC.</li>
+      </ul>
+    </div>
+
+    <!-- SLIDE 17: The Gulf -->
+    <div class="slide" data-duration="6000">
+      <div class="slide-label">The Middle East</div>
+      <div class="slide-title">Building the backend in a war zone</div>
+      <div class="cards">
+        <div class="card"><div class="card-name">Saudi Arabia</div><div class="card-val">$40B AI fund</div></div>
+        <div class="card"><div class="card-name">UAE</div><div class="card-val">5GW AI campus</div></div>
+        <div class="card"><div class="card-name">MENA Total</div><div class="card-val">$169B spending</div></div>
+      </div>
+      <div class="slide-body" style="margin-top:24px;">Iran declared Google, Amazon, Microsoft, Nvidia, IBM, Oracle, and Palantir legitimate targets. Then hit AWS facilities in Bahrain and the UAE.</div>
+    </div>
+
+    <!-- SLIDE 18: Eastern Europe -->
+    <div class="slide" data-duration="6000">
+      <div class="slide-label">Eastern Europe</div>
+      <div class="slide-title">The workshop</div>
+      <div class="cards">
+        <div class="card"><div class="card-name">Poland</div><div class="card-val">650,000 engineers</div></div>
+        <div class="card"><div class="card-name">Ukraine</div><div class="card-val">1,500 defense tech cos</div></div>
+        <div class="card"><div class="card-name">CEE Total</div><div class="card-val">~€243B ecosystem</div></div>
+      </div>
+      <div class="slide-body" style="margin-top:24px;">The region exports $6.4 billion in IT services annually. Now they are exporting combat-tested defense tech to protect Gulf data centers from Iranian drones.</div>
+    </div>
+
+    <!-- SLIDE 19: The Money Web -->
+    <div class="slide" data-duration="7000">
+      <div class="slide-label">The Connection</div>
+      <div class="slide-title">Follow the money</div>
+      <ul class="slide-list">
+        <li><strong>The Gulf</strong> is the bank. $169B in tech spending. MGX in Anthropic's round.</li>
+        <li><strong>The US</strong> is the operator. Google, Microsoft, Amazon, SpaceX.</li>
+        <li><strong>Eastern Europe</strong> is the workshop. 650,000 engineers. $6.4B in exports.</li>
+        <li><strong>The investors</strong> are the same people. Thiel's Dialog includes the Treasury Secretary, Army Secretary, NATO commander, and the CEOs building it all.</li>
+      </ul>
+    </div>
+
+    <!-- SLIDE 20: The Geography -->
+    <div class="slide" data-duration="6000">
+      <div class="slide-label">The Geography</div>
+      <div class="slide-title">Three gravity wells</div>
+      <ul class="slide-list">
+        <li><strong>Northern Virginia</strong> — the internet's gravity well. 43% of AWS traffic. Pentagon. CIA. NSA.</li>
+        <li><strong>Strait of Hormuz</strong> — the war's gravity well. 20% of global oil. Cargo traffic stopped.</li>
+        <li><strong>Dublin, Ireland</strong> — where Dialog meets next month. Also home to European HQs of Google, Apple, Facebook, Twitter.</li>
+      </ul>
+    </div>
+
+    <!-- SLIDE 21: Tonight -->
+    <div class="slide" data-duration="8000">
+      <div class="slide-label">July 27, 2026 — 7:15 PM EST</div>
+      <div class="slide-title">Tonight</div>
+      <ul class="slide-list">
+        <li><strong>Netanyahu</strong> lands in DC with an ICC arrest warrant. No journalists on the flight.</li>
+        <li><strong>The US</strong> has paused bombing Iran for 3 nights. Out of bombs.</li>
+        <li><strong>AWS</strong> has been degraded for 26 straight days. 2,505 outage reports in 24 hours.</li>
+        <li><strong>Tech stocks</strong> crashed 18 to 40% in July after doubling in six months.</li>
+        <li><strong>SpaceX</strong> is down 50% from its peak. Bitcoin is down 50% from its peak.</li>
+        <li><strong>The Fed</strong> is paralyzed. Inflation 4.1%. GDP 2.1%. They cannot cut. They cannot hike.</li>
+      </ul>
+    </div>
+
+    <!-- SLIDE 22: The Numbers -->
+    <div class="slide" data-duration="6000">
+      <div class="slide-label">The Numbers</div>
+      <div class="slide-title">What the calendar shows</div>
+      <div class="slide-body">The WEF and UN set <strong>2030</strong> as their hard deadline. That is four years away. JFK died in <strong>1963</strong>. 1963 plus 70 is <strong>2033</strong>. That is arithmetic. The biblical Babylonian captivity lasted 70 years. Cyrus issued the decree to rebuild in the 70th year.</div>
+      <div class="arrow">&#8595;</div>
+      <div class="slide-body" style="font-size:14px;color:#666;">The number 33 is significant in Judaism. Lag BaOmer is the 33rd day of the Omer. King David ruled Jerusalem for 33 years. The IDF was created on Lag BaOmer 1948. Whether any of this means anything for the year 2033 is not in the documents.</div>
+    </div>
+
+    <!-- SLIDE 23: The Quote -->
+    <div class="slide" data-duration="7000">
+      <div class="quote">"It is all one machine. And every gear in it is grinding."</div>
+      <div class="quote-author">July 27, 2026</div>
+    </div>
+
+    <!-- SLIDE 24: Sources -->
+    <div class="slide" data-duration="10000">
+      <div class="slide-label">Sources</div>
+      <div class="slide-title" style="font-size:24px;margin-bottom:32px;">Everything in this presentation is documented</div>
+      <div class="cards" style="max-width:900px;">
+        <div class="card" style="min-width:250px;"><div class="card-name">WEF / UN</div><div class="card-val">Strategic partnership 2019, Great Reset 2020</div></div>
+        <div class="card" style="min-width:250px;"><div class="card-name">Dialog</div><div class="card-val">Leaked June 2026 by maia arson crimew</div></div>
+        <div class="card" style="min-width:250px;"><div class="card-name">SpaceX IPO</div><div class="card-val">CNBC, Reuters, SEC filings, June 12 2026</div></div>
+        <div class="card" style="min-width:250px;"><div class="card-name">AWS Outages</div><div class="card-val">AWS Service Health, ThousandEyes, Downdetector</div></div>
+        <div class="card" style="min-width:250px;"><div class="card-name">Ukraine / Iran</div><div class="card-val">Reuters, Times of Israel, Iranian FM statements</div></div>
+        <div class="card" style="min-width:250px;"><div class="card-name">Netanyahu</div><div class="card-val">Reuters, AP, Israeli govt statements</div></div>
+        <div class="card" style="min-width:250px;"><div class="card-name">MENA Tech</div><div class="card-val">Gartner, DC Byte, Stargate UAE announcements</div></div>
+        <div class="card" style="min-width:250px;"><div class="card-name">Crypto</div><div class="card-val">Forbes, Bloomberg Billionaires Index</div></div>
+        <div class="card" style="min-width:250px;"><div class="card-name">Fed / Economy</div><div class="card-val">Federal Reserve Monetary Policy Report July 2026</div></div>
+        <div class="card" style="min-width:250px;"><div class="card-name">CEE Tech</div><div class="card-val">Dealroom, Polish Tech Landscape Report</div></div>
+      </div>
+    </div>
+
+    <!-- SLIDE 25: End -->
+    <div class="slide final-slide" data-duration="6000">
+      <div class="slide-label">End of presentation</div>
+      <div class="slide-title">The Machine</div>
+      <div class="slide-body">July 27, 2026</div>
+    </div>
+
+  </div>
+
+  <div id="progress"></div>
+  <div id="controls">Click or press space to advance</div>
+</div>
+
+<script>
+// Particle background
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let w, h;
+
+function resize(){
+  w = canvas.width = window.innerWidth;
+  h = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+class Particle{
+  constructor(){
+    this.x = Math.random() * w;
+    this.y = Math.random() * h;
+    this.vx = (Math.random() - 0.5) * 0.3;
+    this.vy = (Math.random() - 0.5) * 0.3;
+    this.size = Math.random() * 1.5 + 0.5;
+    this.alpha = Math.random() * 0.3 + 0.1;
+  }
+  update(){
+    this.x += this.vx;
+    this.y += this.vy;
+    if(this.x < 0) this.x = w;
+    if(this.x > w) this.x = 0;
+    if(this.y < 0) this.y = h;
+    if(this.y > h) this.y = 0;
+  }
+  draw(){
+    ctx.fillStyle = `rgba(180, 180, 180, ${this.alpha})`;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+for(let i = 0; i < 80; i++) particles.push(new Particle());
+
+function animate(){
+  ctx.clearRect(0, 0, w, h);
+  particles.forEach(p => { p.update(); p.draw(); });
+  requestAnimationFrame(animate);
+}
+animate();
+
+// Slide system
+const slides = document.querySelectorAll('.slide');
+let current = 0;
+let autoTimer = null;
+let isAuto = true;
+
+function showSlide(n){
+  slides.forEach((s, i) => s.classList.toggle('active', i === n));
+  updateProgress();
+  if(isAuto) startAuto();
+}
+
+function nextSlide(){
+  if(current < slides.length - 1){
+    current++;
+    showSlide(current);
+  } else {
+    isAuto = false;
+    clearTimeout(autoTimer);
+  }
+}
+
+function prevSlide(){
+  if(current > 0){
+    current--;
+    showSlide(current);
+  }
+}
+
+function updateProgress(){
+  const pct = ((current + 1) / slides.length) * 100;
+  document.getElementById('progress').style.width = pct + '%';
+}
+
+function startAuto(){
+  clearTimeout(autoTimer);
+  const duration = parseInt(slides[current].dataset.duration) || 5000;
+  autoTimer = setTimeout(nextSlide, duration);
+}
+
+// Controls
+document.addEventListener('click', () => {
+  isAuto = false;
+  clearTimeout(autoTimer);
+  nextSlide();
+});
+
+document.addEventListener('keydown', (e) => {
+  if(e.code === 'Space' || e.code === 'ArrowRight'){
+    e.preventDefault();
+    isAuto = false;
+    clearTimeout(autoTimer);
+    nextSlide();
+  }
+  if(e.code === 'ArrowLeft'){
+    e.preventDefault();
+    isAuto = false;
+    clearTimeout(autoTimer);
+    prevSlide();
+  }
+});
+
+// Start
+showSlide(0);
+</script>
+
+</body>
+</html>
